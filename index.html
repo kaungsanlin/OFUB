@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegram Alarm Trigger</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #0b1120;
+      color: #f8fafc;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.25rem; }
+    p.desc { margin: 0 0 20px; color: #9ca3af; font-size: 0.9rem; }
+    .alarm-btn {
+      width: 100%;
+      padding: 15px 20px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      background: #ef4444;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .alarm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status { margin-top: 16px; min-height: 24px; font-size: 0.9rem; color: #d1d5db; }
+    .status.ok { color: #34d399; }
+    .status.err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Alarm Trigger</h1>
+    <p class="desc">🚨🚨🚨</p>
+
+    <button id="ringBtn" class="alarm-btn" type="button">
+      🔔 Alarm 🔔
+    </button>
+
+    <div id="statusBox" class="status" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby-vzQ_lc7nZ0nZqFIcN_gNNnZzw_fENFv1lMYG040eGCp1SYfGBbSwpBbytrHIWF7-uw/exec";
+    const SECRET_KEY = "ksl_alarm_2026";
+
+    const btn = document.getElementById("ringBtn");
+    const statusBox = document.getElementById("statusBox");
+
+    btn.addEventListener("click", async () => {
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("YOUR_DEPLOYMENT_ID")) {
+        statusBox.textContent = "GAS_WEB_APP_URL ကို ထည့်ပါ။";
+        statusBox.className = "status err";
+        return;
+      }
+
+      btn.disabled = true;
+      statusBox.textContent = "📂📂📂....";
+      statusBox.className = "status";
+
+      try {
+        await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            key: SECRET_KEY,
+            label: "🚨 သတိရနေပီ 🚨"
+          })
+        });
+        statusBox.textContent = "✅✅✅";
+        statusBox.className = "status ok";
+      } catch (err) {
+        statusBox.textContent = "❌❌❌" + (err?.message || "Network error");
+        statusBox.className = "status err";
+      } finally {
+        setTimeout(() => { btn.disabled = false; }, 1500);
+      }
+    });
+  </script>
+</body>
+</html>

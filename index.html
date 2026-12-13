@@ -3,96 +3,407 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Telegram Alarm Trigger</title>
+  <title>My Personal Media Hub</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    :root {
+      --bg: #080c14;
+      --card: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.12);
+      --accent: #00f2fe;
+      --accent-2: #4facfe;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      margin: 0;
+      background: radial-gradient(circle at top right, #142238, var(--bg) 65%);
+      color: var(--text);
       min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #0b1120;
-      color: #f8fafc;
-      padding: 20px;
+      padding: 18px;
     }
-    .card {
-      width: 100%;
-      max-width: 380px;
-      background: #111827;
-      border: 1px solid #1f2937;
-      border-radius: 16px;
-      padding: 24px;
-      text-align: center;
-      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45);
+
+    .container { max-width: 1000px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
     }
-    h1 { margin: 0 0 8px; font-size: 1.25rem; }
-    p.desc { margin: 0 0 20px; color: #9ca3af; font-size: 0.9rem; }
-    .alarm-btn {
-      width: 100%;
-      padding: 15px 20px;
-      font-size: 1.05rem;
+
+    h1 {
+      font-size: 1.35rem;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .upload-btn {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      color: #050810;
       font-weight: 700;
-      color: #fff;
-      background: #ef4444;
       border: none;
-      border-radius: 12px;
+      padding: 10px 18px;
+      border-radius: 10px;
       cursor: pointer;
     }
-    .alarm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .status { margin-top: 16px; min-height: 24px; font-size: 0.9rem; color: #d1d5db; }
-    .status.ok { color: #34d399; }
-    .status.err { color: #f87171; }
+    .upload-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 11px 6px;
+      border-radius: 12px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+
+    .tab.active {
+      background: rgba(0, 242, 254, 0.12);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .preview {
+      height: 145px;
+      background: rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .preview img, .preview video { width: 100%; height: 100%; object-fit: cover; }
+    .file-icon { font-size: 2.8rem; }
+
+    .info { padding: 12px; }
+    .file-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .file-meta { font-size: 0.75rem; color: var(--muted); margin-bottom: 10px; }
+
+    .actions { display: flex; gap: 8px; }
+    .btn-sm {
+      flex: 1;
+      padding: 7px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      text-align: center;
+      text-decoration: none;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-del:hover { border-color: var(--danger); color: var(--danger); }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 45px 15px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 100;
+    }
+    .modal {
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      width: 100%; max-width: 400px;
+    }
+    .modal h3 { margin-bottom: 14px; font-size: 1.1rem; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+    .form-group select, .form-group input {
+      width: 100%; padding: 10px; border-radius: 8px;
+      background: #1f2937; border: 1px solid var(--border); color: var(--text);
+    }
+    .note { font-size: 0.75rem; color: #94a3b8; margin-top: 6px; line-height: 1.4; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Alarm Trigger</h1>
-    <p class="desc">🚨🚨🚨</p>
 
-    <button id="ringBtn" class="alarm-btn" type="button">
-      🔔 Alarm 🔔
-    </button>
+<div class="container">
+  <header>
+    <h1>⚡ My Personal Hub</h1>
+    <button class="upload-btn" onclick="openModal()">+ Upload</button>
+  </header>
 
-    <div id="statusBox" class="status" role="status" aria-live="polite"></div>
+  <div class="tabs">
+    <div class="tab active" data-cat="photo" onclick="switchTab('photo')">🖼️ ဓာတ်ပုံ</div>
+    <div class="tab" data-cat="video" onclick="switchTab('video')">🎬 ဗီဒီယို</div>
+    <div class="tab" data-cat="app" onclick="switchTab('app')">📦 App</div>
+    <div class="tab" data-cat="other" onclick="switchTab('other')">📁 Other</div>
   </div>
 
-  <script>
-    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby-vzQ_lc7nZ0nZqFIcN_gNNnZzw_fENFv1lMYG040eGCp1SYfGBbSwpBbytrHIWF7-uw/exec";
-    const SECRET_KEY = "ksl_alarm_2026";
+  <div id="fileGrid" class="grid"></div>
+</div>
 
-    const btn = document.getElementById("ringBtn");
-    const statusBox = document.getElementById("statusBox");
+<!-- Upload Modal -->
+<div class="modal-bg" id="uploadModal">
+  <div class="modal">
+    <h3>ဖိုင်တင်ရန်</h3>
+    <div class="form-group">
+      <label>Tab အမျိုးအစား</label>
+      <select id="categorySelect">
+        <option value="auto">Auto (အလိုအလျောက်ခွဲမည်)</option>
+        <option value="photo">ဓာတ်ပုံ (Photo)</option>
+        <option value="video">ဗီဒီယို (Video)</option>
+        <option value="app">App (.apk / .exe / .zip)</option>
+        <option value="other">Other (အခြား)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>ဖိုင်ရွေးပါ</label>
+      <input type="file" id="fileInput" />
+      <div class="note">
+        • ဖိုင်ကို Telegram Channel ထဲ ပို့ပေးပြီး စာရင်းကို ဒီ Browser ထဲ သိမ်းထားပေးပါမယ်။<br>
+        • 20MB အောက် ဖိုင်များကို Website မှ တိုက်ရိုက် ပြန်ဒေါင်း/ကြည့်နိုင်ပါတယ်။
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-sm" onclick="closeModal()">ပိတ်မည်</button>
+      <button class="upload-btn" id="submitBtn" style="flex:1" onclick="uploadFile()">Upload တင်မည်</button>
+    </div>
+  </div>
+</div>
 
-    btn.addEventListener("click", async () => {
-      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("YOUR_DEPLOYMENT_ID")) {
-        statusBox.textContent = "GAS_WEB_APP_URL ကို ထည့်ပါ။";
-        statusBox.className = "status err";
+<script>
+  // ⚠️ သင့် Bot Token နဲ့ Channel ID (-100...) ကို ထည့်ပါ
+  const BOT_TOKEN = "YOUR_BOT_TOKEN_HERE";
+  const CHAT_ID = "YOUR_CHANNEL_ID_HERE";
+
+  const STORAGE_KEY = "ksl_tg_hub_files_v1";
+  let currentTab = "photo";
+  let filesData = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+  function saveLocal() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(filesData));
+  }
+
+  function openModal() { document.getElementById("uploadModal").style.display = "flex"; }
+  function closeModal() {
+    document.getElementById("uploadModal").style.display = "none";
+    document.getElementById("fileInput").value = "";
+  }
+
+  function switchTab(cat) {
+    currentTab = cat;
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.cat === cat));
+    renderFiles();
+  }
+
+  function detectCategory(file) {
+    const type = file.type;
+    const name = file.name.toLowerCase();
+    if (type.startsWith("image/")) return "photo";
+    if (type.startsWith("video/")) return "video";
+    if (name.endsWith(".apk") || name.endsWith(".exe") || name.endsWith(".ipa") || name.endsWith(".zip")) return "app";
+    return "other";
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  async function getTelegramFileUrl(fileId) {
+    const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${fileId}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.description || "20MB ထက်ကြီးသော ဖိုင်ဖြစ်နိုင်သည်");
+    return `https://api.telegram.org/file/bot${BOT_TOKEN}/${data.result.file_path}`;
+  }
+
+  async function uploadFile() {
+    const fileInput = document.getElementById("fileInput");
+    const catSelect = document.getElementById("categorySelect").value;
+    const btn = document.getElementById("submitBtn");
+
+    if (!fileInput.files.length) return alert("ဖိုင်အရင်ရွေးပါ");
+    if (BOT_TOKEN.includes("YOUR_BOT_TOKEN") || CHAT_ID.includes("YOUR_CHANNEL_ID")) {
+      return alert("Code ထဲမှာ BOT_TOKEN နဲ့ CHAT_ID အရင်ထည့်ပေးပါ");
+    }
+
+    const file = fileInput.files[0];
+    const category = catSelect === "auto" ? detectCategory(file) : catSelect;
+
+    const formData = new FormData();
+    formData.append("chat_id", CHAT_ID);
+    formData.append("document", file, file.name);
+    formData.append("caption", `#${category} | ${file.name}`);
+
+    btn.disabled = true;
+    btn.textContent = "Uploading...";
+
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, {
+        method: "POST",
+        body: formData
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.description || "Upload မအောင်မြင်ပါ");
+
+      const doc = data.result.document;
+      filesData.unshift({
+        id: Date.now().toString(),
+        message_id: data.result.message_id,
+        file_id: doc.file_id,
+        name: file.name,
+        size: file.size,
+        category: category,
+        date: new Date().toLocaleDateString("en-GB")
+      });
+
+      saveLocal();
+      closeModal();
+      switchTab(category);
+    } catch (err) {
+      alert("Error: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Upload တင်မည်";
+    }
+  }
+
+  async function openOrDownload(fileId, name, isVideo = false) {
+    try {
+      const url = await getTelegramFileUrl(fileId);
+      if (isVideo) {
+        window.open(url, "_blank");
         return;
       }
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.target = "_blank";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {
+      alert("ပြန်ဖွင့်/ဒေါင်းမရပါ: " + e.message);
+    }
+  }
 
-      btn.disabled = true;
-      statusBox.textContent = "📂📂📂....";
-      statusBox.className = "status";
+  async function deleteFile(id) {
+    if (!confirm("ဒီဖိုင်ကို ဖျက်မှာသေချာလား?")) return;
+    const target = filesData.find(f => f.id === id);
 
+    if (target && target.message_id) {
       try {
-        await fetch(GAS_WEB_APP_URL, {
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/deleteMessage`, {
           method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            key: SECRET_KEY,
-            label: "🚨 သတိရနေပီ 🚨"
-          })
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: CHAT_ID, message_id: target.message_id })
         });
-        statusBox.textContent = "✅✅✅";
-        statusBox.className = "status ok";
-      } catch (err) {
-        statusBox.textContent = "❌❌❌" + (err?.message || "Network error");
-        statusBox.className = "status err";
-      } finally {
-        setTimeout(() => { btn.disabled = false; }, 1500);
+      } catch (_) {}
+    }
+
+    filesData = filesData.filter(f => f.id !== id);
+    saveLocal();
+    renderFiles();
+  }
+
+  async function hydratePreviews() {
+    const imgs = document.querySelectorAll("img[data-file-id]");
+    for (const img of imgs) {
+      try {
+        img.src = await getTelegramFileUrl(img.dataset.fileId);
+      } catch (_) {
+        img.replaceWith(Object.assign(document.createElement("div"), { className: "file-icon", textContent: "🖼️" }));
       }
-    });
-  </script>
+    }
+  }
+
+  function renderFiles() {
+    const grid = document.getElementById("fileGrid");
+    const filtered = filesData.filter(f => f.category === currentTab);
+
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty">ဒီ Tab ထဲမှာ ဖိုင်မရှိသေးပါ။ "+ Upload" ကိုနှိပ်ပြီး တင်နိုင်ပါတယ်။</div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(item => {
+      let preview = `<div class="file-icon">📄</div>`;
+      if (item.category === "photo") {
+        preview = `<img data-file-id="${item.file_id}" alt="${item.name}">`;
+      } else if (item.category === "video") {
+        preview = `<div class="file-icon">🎬</div>`;
+      } else if (item.category === "app") {
+        preview = `<div class="file-icon">📦</div>`;
+      }
+
+      const actionLabel = item.category === "video" ? "Play" : "Download";
+      const isVid = item.category === "video";
+
+      return `
+        <div class="card">
+          <div class="preview">${preview}</div>
+          <div class="info">
+            <div class="file-name" title="${item.name}">${item.name}</div>
+            <div class="file-meta">${formatSize(item.size)} • ${item.date}</div>
+            <div class="actions">
+              <button class="btn-sm" onclick="openOrDownload('${item.file_id}', '${item.name.replace(/'/g, "\\'")}', ${isVid})">${actionLabel}</button>
+              <button class="btn-sm btn-del" onclick="deleteFile('${item.id}')">Delete</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    hydratePreviews();
+  }
+
+  renderFiles();
+</script>
 </body>
 </html>
